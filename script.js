@@ -65,3 +65,62 @@ card.addEventListener('pointermove', (event) => {
   shape.style.transform = `rotateY(${x * 30}deg) rotateX(${-y * 30}deg) translateZ(18px)`;
 });
 card.addEventListener('pointerleave', () => { shape.style.transform = ''; });
+
+const player = document.querySelector('.reel-player');
+const reelScenes = [...player.querySelectorAll('.reel-scene')];
+const sceneButtons = [...player.querySelectorAll('.timeline-scene')];
+const progress = player.querySelector('.timeline-progress');
+const playToggle = player.querySelector('.play-toggle');
+const currentTime = document.querySelector('#time-current');
+const sceneCount = document.querySelector('#scene-count');
+const sceneLabel = document.querySelector('#scene-label');
+const sceneTitle = document.querySelector('#scene-title');
+const sceneDescription = document.querySelector('#scene-description');
+const scenes = [
+  { label: '01 / THE BIG IDEA', title: 'Haz que se sienta.', description: 'Luz, ritmo, escala. Una idea convertida en impacto.' },
+  { label: '02 / OBJECT STUDY', title: 'Un producto. Otro universo.', description: 'Volumen, reflejos y una órbita hecha para mirar.' },
+  { label: '03 / TYPE IN MOTION', title: 'Rompe el encuadre.', description: 'Tipografía cinética con algo que decir.' },
+];
+const sceneDuration = 6000;
+let activeScene = 0;
+let elapsed = 0;
+let playing = !reduceMotion;
+let lastFrame = 0;
+
+function showScene(index) {
+  activeScene = (index + reelScenes.length) % reelScenes.length;
+  player.dataset.scene = String(activeScene);
+  reelScenes.forEach((scene, sceneIndex) => scene.classList.toggle('active', sceneIndex === activeScene));
+  sceneButtons.forEach((button, sceneIndex) => button.classList.toggle('selected', sceneIndex === activeScene));
+  sceneCount.textContent = `0${activeScene + 1} — 0${reelScenes.length}`;
+  sceneLabel.textContent = scenes[activeScene].label;
+  sceneTitle.textContent = scenes[activeScene].title;
+  sceneDescription.textContent = scenes[activeScene].description;
+}
+
+function updateReel(timestamp) {
+  if (playing && lastFrame) elapsed += timestamp - lastFrame;
+  lastFrame = timestamp;
+  if (elapsed >= sceneDuration * reelScenes.length) elapsed %= sceneDuration * reelScenes.length;
+  const nextScene = Math.floor(elapsed / sceneDuration);
+  if (nextScene !== activeScene) showScene(nextScene);
+  progress.style.width = `${(elapsed / (sceneDuration * reelScenes.length)) * 100}%`;
+  currentTime.textContent = String(Math.floor(elapsed / 1000)).padStart(2, '0');
+  requestAnimationFrame(updateReel);
+}
+
+playToggle.addEventListener('click', () => {
+  playing = !playing;
+  playToggle.innerHTML = playing ? '<span>Ⅱ</span>' : '<span>▶</span>';
+  playToggle.setAttribute('aria-label', playing ? 'Pausar reel' : 'Reproducir reel');
+  lastFrame = 0;
+});
+sceneButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    elapsed = Number(button.dataset.index) * sceneDuration;
+    showScene(Number(button.dataset.index));
+    lastFrame = 0;
+  });
+});
+showScene(0);
+requestAnimationFrame(updateReel);
